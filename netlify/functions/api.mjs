@@ -24,7 +24,7 @@ export function createApi(db) {
     const t = tagOf(d, me);
     return d.msgs.filter(m => m.from !== t && (!m.to || m.to === t)).map(m => {
       const mine = (m.rep || []).find(r => r.startsWith(t + ':'));
-      return { id: m.id, ts: m.ts, urgent: m.urgent, kind: m.kind, text: m.text, reply: !!m.reply, read: m.read.includes(t), replied: mine ? mine.slice(t.length + 1) : null, audio: m.kind === 'voice' ? `/api/audio?id=${m.id}&me=${me}` : null };
+      return { id: m.id, ts: m.ts, urgent: m.urgent, kind: m.kind, text: m.text, reply: !!m.reply, ref: m.ref || null, read: m.read.includes(t), replied: mine ? mine.slice(t.length + 1) : null, audio: m.kind === 'voice' ? `/api/audio?id=${m.id}&me=${me}` : null };
     });
   };
 
@@ -71,7 +71,7 @@ export function createApi(db) {
         if (!o) return { error: 404 };
         if (o.reply || o.from === t || (o.rep || []).some(x => x.startsWith(t + ':'))) return { skip: true };
         (o.rep = o.rep || []).push(t + ':' + text);
-        d.msgs.push({ id: 'r' + o.id + t.slice(0, 6), ts: Date.now(), urgent: false, kind: 'text', text, from: t, to: o.from, reply: true, read: [] });
+        d.msgs.push({ id: 'r' + o.id + t.slice(0, 6), ts: Date.now(), urgent: false, kind: 'text', text, from: t, to: o.from, reply: true, ref: o.kind === 'voice' ? '음성 쪽지' : o.text.slice(0, 30) + (o.text.length > 30 ? '…' : ''), read: [] });
         return {};
       });
     } else return json({ error: 'not found' }, 404);
