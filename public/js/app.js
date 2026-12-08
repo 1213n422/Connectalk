@@ -180,7 +180,8 @@
       const btn = body.querySelector('.play'), box = body.querySelector('.voice'), bars = [...body.querySelectorAll('.wave i')];
       bars.forEach((b, k) => { b.style.height = (22 + Math.abs(Math.sin(k * 1.7 + 1)) * 60) + '%'; });
       btn.onclick = e => { e.stopPropagation(); if (btn.classList.contains('on')) { Voice.stop(); btn.classList.remove('on'); box.classList.remove('playing'); return; } btn.classList.add('on'); box.classList.add('playing'); Voice.play(m.audio, () => { btn.classList.remove('on'); box.classList.remove('playing'); }); };
-    } else body.innerHTML = `${m.reply ? '<div class="replyTag">답장</div>' : ''}<div class="msgText"></div><div class="msgMeta">${timeAgo(m.ts)}</div>`, body.querySelector('.msgText').textContent = m.text;
+    } else body.innerHTML = `${m.reply ? '<div class="replyTag">답장</div>' + (m.ref ? '<div class="replyRef"></div>' : '') : ''}<div class="msgText"></div><div class="msgMeta">${timeAgo(m.ts)}</div>`, body.querySelector('.msgText').textContent = m.text;
+    const rr = body.querySelector('.replyRef'); if (rr) rr.textContent = '내 쪽지 “' + m.ref + '”';
     if (!m.reply) { const box = document.createElement('div'); box.className = 'replies'; box.id = 'replies'; body.appendChild(box); renderReplies(m); }
     renderDots();
     paper.onclick = e => { if (e.target.closest('button')) return; const next = st.list.findIndex((x, k) => k > st.idx && !Store.isRead(x)); next >= 0 ? openMessage(next) : openWriting(); };
@@ -262,10 +263,10 @@
   }
 
   function reopenPaper() { st.closed = false; paper.hidden = false; paper.className = 'pop'; paper.classList.toggle('urgent', st.draft.urgent); hint(); }
-  function trySend(force) {
-    const d = st.draft, vm = d.mode === 'voice'; if (force && !(vm ? d.voice : d.text.trim())) { vm ? (d.mode = 'text', d.text = '...') : d.text = '...'; }
+  function trySend() {
+    const d = st.draft;
     const useV = d.mode === 'voice', ok = useV ? d.voice : d.text.trim();
-    if (!ok) { toast('먼저 쪽지를 써요', 2600); st.v = -3; return false; }
+    if (!ok) { toast('아직 적은 말이 없어요', 2600); st.v = -3; return false; }
     if (st.mode !== 'writing') return false;
     Store.send({ kind: useV ? 'voice' : 'text', text: useV ? '' : d.text.trim(), audio: useV ? d.voice.audio : null, urgent: d.urgent });
     st.draft = { text: '', urgent: false, voice: null, mode: 'text' };
@@ -343,7 +344,7 @@
         onNext: () => { if (st.mode === 'reading') { const n = st.list.findIndex((x, k) => k > st.idx && !Store.isRead(x)); n >= 0 ? openMessage(n) : openWriting(); } },
         onPhase: p => { const L = { idle: '', open: '① 손바닥', fist: '② 주먹', pull: '② 주먹 → 당겨요', armed: '② 주먹 → 뻗어요', extended: '③ 뻗음 → 손바닥!', done: '✓' }; $('#camPhase').textContent = L[p] || ''; },
         onGrab: () => { if (st.mode === 'writing' && !st.closed) { st.closed = true; Voice.stop(); if (st.rec) stopRec(); paper.hidden = true; hint(); } },
-        onThrow: () => { if (st.mode === 'writing' && !trySend(true)) { reopenPaper(); Gesture.setMode('send'); } },
+        onThrow: () => { if (st.mode === 'writing' && !trySend()) { reopenPaper(); Gesture.setMode('send'); } },
         onExtend: p => { if (st.mode === 'writing' && st.closed) { st.manual = true; st.target = 1 - p * 0.75; } },
         onPhrase: id => { const ph = PHRASES.find(p => p.id === id); if (!ph) return; if (st.mode === 'reading' && ph.k === 'r') doReply(st.list[st.idx], ph); else if (st.mode === 'writing' && !st.closed && ph.k === 'w') fillPhrase(ph); },
         onError: e => { $('#camPhase').textContent = '오류: ' + e.message; },
