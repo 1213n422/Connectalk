@@ -125,3 +125,4 @@ body.cam #hint{right:164px}
 #who[hidden]{display:none}
 #who div{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:min(70%,260px)}
 #who .chip{font-size:30px;padding:14px 0;border-radius:16px}
+.replyRef{font-size:18px;color:var(--soft);margin-bottom:8px}
